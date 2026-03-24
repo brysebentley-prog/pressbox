@@ -115,9 +115,12 @@ export interface PrepReport {
   game_id: string;
   announcer_id: string | null;
   title: string;
+  // JSONB column — use PrepReportContent from @/types/prep-report for typed access
   content: Record<string, unknown>;
   generated_at: string;
   status: string;
+  home_team_id?: string;
+  away_team_id?: string;
   created_at: string;
   updated_at: string;
 }

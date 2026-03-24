@@ -4,11 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const navItems = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutIcon },
   { href: "/roster", label: "Roster", icon: UsersIcon },
-  { href: "/dashboard", label: "Dashboard", icon: LayoutIcon, disabled: true },
-  { href: "/prep", label: "Prep Reports", icon: FileTextIcon, disabled: true },
-  { href: "/game", label: "Game Mode", icon: RadioIcon, disabled: true },
-  { href: "/tips", label: "Tips", icon: LightbulbIcon, disabled: true },
+  { href: "/prep", label: "Prep Reports", icon: FileTextIcon },
+  { href: "/game", label: "Game Mode", icon: RadioIcon },
+  { href: "/tips", label: "Tips", icon: LightbulbIcon },
 ];
 
 export function Sidebar() {
@@ -29,21 +29,15 @@ export function Sidebar() {
           return (
             <Link
               key={item.href}
-              href={item.disabled ? "#" : item.href}
+              href={item.href}
               className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors ${
-                item.disabled
-                  ? "text-text-muted/40 cursor-not-allowed"
-                  : isActive
+                isActive
                   ? "bg-elevated text-text"
                   : "text-text-muted hover:text-text hover:bg-elevated"
               }`}
-              onClick={item.disabled ? (e) => e.preventDefault() : undefined}
             >
               <Icon className="h-4 w-4 shrink-0" />
               {item.label}
-              {item.disabled && (
-                <span className="ml-auto text-[10px] text-text-muted/40">Soon</span>
-              )}
             </Link>
           );
         })}
