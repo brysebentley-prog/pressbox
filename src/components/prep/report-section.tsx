@@ -29,9 +29,12 @@ export function ReportSection({
   return (
     <div className="rounded-lg border border-border bg-surface overflow-hidden print:border-0 print:bg-white">
       {/* Header */}
-      <button
+      <div
+        role="button"
+        tabIndex={0}
         onClick={onToggle}
-        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-elevated/50 transition-colors"
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } }}
+        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-elevated/50 transition-colors cursor-pointer"
       >
         {/* Gold left accent */}
         <div className="w-0.5 h-5 rounded-full bg-accent shrink-0" />
@@ -91,7 +94,7 @@ export function ReportSection({
             </svg>
           </button>
         </div>
-      </button>
+      </div>
 
       {/* Content */}
       {isOpen && (
