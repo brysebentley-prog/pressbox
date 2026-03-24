@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 const navItems = [
   { href: "/roster", label: "Roster", icon: UsersIcon },
   { href: "/dashboard", label: "Dashboard", icon: LayoutIcon, disabled: true },
-  { href: "/prep", label: "Prep Reports", icon: FileTextIcon, disabled: true },
+  { href: "/prep", label: "Prep Reports", icon: FileTextIcon },
   { href: "/game", label: "Game Mode", icon: RadioIcon, disabled: true },
   { href: "/tips", label: "Tips", icon: LightbulbIcon, disabled: true },
 ];
