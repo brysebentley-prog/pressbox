@@ -10,12 +10,15 @@ import { RosterCardGrid } from "@/components/roster/roster-card-grid";
 import { PlayerProfile } from "@/components/roster/player-profile";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useTeam } from "@/lib/team-context";
 
 type ViewMode = "table" | "card";
 
 export default function RosterPage() {
+  const { teamId: homeTeamId, loading: teamLoading } = useTeam();
   const [teams, setTeams] = useState<Team[]>([]);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [hasSetInitial, setHasSetInitial] = useState(false);
   const [players, setPlayers] = useState<Player[]>([]);
   const [stats, setStats] = useState<PlayerStats[]>([]);
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
@@ -25,22 +28,29 @@ export default function RosterPage() {
 
   const supabase = createClient();
 
+  // Load all teams once
   useEffect(() => {
     async function loadTeams() {
       const { data } = await supabase
         .from("teams")
         .select("*")
         .order("name") as { data: Team[] | null };
-      if (data) {
-        setTeams(data);
-        if (data.length > 0) {
-          setSelectedTeamId(data[0].id);
-        }
-      }
+      if (data) setTeams(data);
       setLoading(false);
     }
     loadTeams();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Set initial team once both teams list and home team are resolved
+  useEffect(() => {
+    if (hasSetInitial || teams.length === 0 || teamLoading) return;
+    if (homeTeamId) {
+      setSelectedTeamId(homeTeamId);
+    } else {
+      setSelectedTeamId(teams[0].id);
+    }
+    setHasSetInitial(true);
+  }, [homeTeamId, teams, teamLoading, hasSetInitial]);
 
   useEffect(() => {
     if (!selectedTeamId) return;
