@@ -1,7 +1,9 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import type { Player, PlayerStats } from "@/types/database";
 import { Badge } from "@/components/ui/badge";
+import { createClient } from "@/lib/supabase/client";
 
 interface PlayerProfileProps {
   player: Player;
@@ -11,15 +13,95 @@ interface PlayerProfileProps {
 
 export function PlayerProfile({ player, stats, onClose }: PlayerProfileProps) {
   const playerStats = stats.filter((s) => s.player_id === player.id);
+  const [pronunciation, setPronunciation] = useState(player.pronunciation_guide || "");
+  const [editingPronunciation, setEditingPronunciation] = useState(false);
+  const [noteContent, setNoteContent] = useState("");
+  const [playerNotes, setPlayerNotes] = useState<{ id: string; content: string; pinned: boolean }[]>([]);
+
+  const supabase = createClient();
+
+  useEffect(() => {
+    // Load announcer notes for this player
+    async function loadNotes() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: profile } = await supabase
+        .from("announcer_profiles")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      const announcerId = (profile as { id?: string } | null)?.id;
+      if (!announcerId) return;
+
+      const { data: notes } = await supabase
+        .from("announcer_notes")
+        .select("id, content, pinned")
+        .eq("announcer_id", announcerId)
+        .eq("player_id", player.id)
+        .order("created_at", { ascending: false });
+
+      if (notes) setPlayerNotes(notes as { id: string; content: string; pinned: boolean }[]);
+    }
+    loadNotes();
+  }, [player.id]);
+
+  async function savePronunciation() {
+    await supabase
+      .from("players")
+      .update({ pronunciation_guide: pronunciation } as Record<string, unknown>)
+      .eq("id", player.id);
+    setEditingPronunciation(false);
+  }
+
+  async function addNote() {
+    if (!noteContent.trim()) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { data: profile } = await supabase
+      .from("announcer_profiles")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const announcerId = (profile as { id?: string } | null)?.id;
+    if (!announcerId) return;
+
+    const { data: newNote } = await supabase
+      .from("announcer_notes")
+      .insert({
+        announcer_id: announcerId,
+        player_id: player.id,
+        content: noteContent.trim(),
+        pinned: false,
+      } as Record<string, unknown>)
+      .select("id, content, pinned")
+      .single();
+
+    if (newNote) {
+      setPlayerNotes((prev) => [newNote as { id: string; content: string; pinned: boolean }, ...prev]);
+      setNoteContent("");
+    }
+  }
 
   return (
     <div className="rounded-lg border border-border bg-surface overflow-hidden">
       {/* Header */}
       <div className="p-5 border-b border-border flex items-start justify-between">
         <div className="flex items-start gap-4">
-          <div className="w-16 h-16 rounded-full bg-elevated flex items-center justify-center text-2xl font-bold text-text-muted shrink-0">
-            {player.jersey_number || "?"}
-          </div>
+          {player.headshot_url ? (
+            <img
+              src={player.headshot_url}
+              alt={`${player.first_name} ${player.last_name}`}
+              className="w-16 h-16 rounded-full object-cover shrink-0"
+            />
+          ) : (
+            <div className="w-16 h-16 rounded-full bg-elevated flex items-center justify-center text-2xl font-bold text-text-muted shrink-0">
+              {player.jersey_number || "?"}
+            </div>
+          )}
           <div>
             <h3 className="text-lg font-semibold">
               {player.first_name} {player.last_name}
@@ -50,7 +132,7 @@ export function PlayerProfile({ player, stats, onClose }: PlayerProfileProps) {
         </div>
         <button
           onClick={onClose}
-          className="text-text-muted hover:text-text p-1"
+          className="text-text-muted hover:text-text p-1 cursor-pointer"
         >
           <svg className="w-5 h-5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M4 4l8 8M12 4l-8 8" />
@@ -82,24 +164,99 @@ export function PlayerProfile({ player, stats, onClose }: PlayerProfileProps) {
         </div>
       )}
 
-      {/* Pronunciation guide placeholder */}
+      {/* Pronunciation guide — editable */}
       <div className="p-5 border-b border-border">
-        <h4 className="text-sm font-medium text-text-muted mb-2">
-          Pronunciation Guide
-        </h4>
-        <p className="text-sm text-text-muted italic">
-          {player.pronunciation_guide || "No pronunciation guide set — editable in Phase 2"}
-        </p>
+        <div className="flex items-center justify-between mb-2">
+          <h4 className="text-sm font-medium text-text-muted">
+            Pronunciation Guide
+          </h4>
+          {editingPronunciation ? (
+            <div className="flex gap-1.5">
+              <button
+                onClick={savePronunciation}
+                className="text-[10px] text-accent hover:text-accent-hover cursor-pointer"
+              >
+                Save
+              </button>
+              <button
+                onClick={() => {
+                  setPronunciation(player.pronunciation_guide || "");
+                  setEditingPronunciation(false);
+                }}
+                className="text-[10px] text-text-muted hover:text-text cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setEditingPronunciation(true)}
+              className="text-[10px] text-text-muted hover:text-accent cursor-pointer"
+            >
+              Edit
+            </button>
+          )}
+        </div>
+        {editingPronunciation ? (
+          <input
+            type="text"
+            value={pronunciation}
+            onChange={(e) => setPronunciation(e.target.value)}
+            placeholder="e.g. mar-TEE-nez"
+            className="w-full rounded-md bg-elevated border border-border px-3 py-1.5 text-sm text-text focus:outline-none focus:ring-2 focus:ring-accent/50"
+          />
+        ) : (
+          <p className="text-sm text-text-muted">
+            {pronunciation || "Not set — click Edit to add"}
+          </p>
+        )}
       </div>
 
-      {/* Announcer notes placeholder */}
+      {/* Announcer Notes — functional */}
       <div className="p-5">
         <h4 className="text-sm font-medium text-text-muted mb-2">
           Announcer Notes
         </h4>
-        <p className="text-sm text-text-muted italic">
-          Notes will be available in Phase 2
-        </p>
+
+        {/* Add new note */}
+        <div className="flex gap-2 mb-3">
+          <input
+            type="text"
+            value={noteContent}
+            onChange={(e) => setNoteContent(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && addNote()}
+            placeholder="Add a note about this player..."
+            className="flex-1 rounded-md bg-elevated border border-border px-3 py-1.5 text-sm text-text placeholder:text-text-muted/40 focus:outline-none focus:ring-2 focus:ring-accent/50"
+          />
+          <button
+            onClick={addNote}
+            disabled={!noteContent.trim()}
+            className="px-3 py-1.5 text-xs bg-accent text-black font-medium rounded-md hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            Add
+          </button>
+        </div>
+
+        {/* Notes list */}
+        {playerNotes.length > 0 ? (
+          <div className="space-y-1.5">
+            {playerNotes.map((note) => (
+              <div
+                key={note.id}
+                className="flex items-start gap-2 text-sm text-text-muted bg-elevated rounded-md px-3 py-2"
+              >
+                <span className="flex-1">{note.content}</span>
+                {note.pinned && (
+                  <span className="text-accent text-[10px] shrink-0">pinned</span>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-text-muted/60">
+            No notes yet. Notes you add here will appear in Game Mode.
+          </p>
+        )}
       </div>
     </div>
   );
