@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { Dropdown, type DropdownOption } from "@/components/ui/dropdown";
 import type { Team } from "@/types/database";
 
 export default function OnboardingPage() {
   const [teams, setTeams] = useState<Team[]>([]);
-  const [conferences, setConferences] = useState<string[]>([]);
+  const [conferenceOptions, setConferenceOptions] = useState<DropdownOption[]>([]);
+  const [teamOptions, setTeamOptions] = useState<DropdownOption[]>([]);
   const [selectedConference, setSelectedConference] = useState("");
   const [selectedTeamId, setSelectedTeamId] = useState("");
   const [loading, setLoading] = useState(true);
@@ -22,16 +24,35 @@ export default function OnboardingPage() {
       if (data) {
         const teamList = data as Team[];
         setTeams(teamList);
-        setConferences([...new Set(teamList.map((t) => t.conference))].sort());
+        const confs = [...new Set(teamList.map((t) => t.conference))].sort();
+        setConferenceOptions(
+          confs.map((c) => ({
+            value: c,
+            label: c,
+            detail: `${teamList.filter((t) => t.conference === c).length} teams`,
+          }))
+        );
       }
       setLoading(false);
     }
     load();
   }, []);
 
-  const filteredTeams = selectedConference
-    ? teams.filter((t) => t.conference === selectedConference)
-    : [];
+  useEffect(() => {
+    if (selectedConference) {
+      const filtered = teams.filter((t) => t.conference === selectedConference);
+      setTeamOptions(
+        filtered.map((t) => ({
+          value: t.id,
+          label: `${t.name} ${t.mascot}`,
+          color: t.primary_color,
+          detail: `${t.wins}-${t.losses}`,
+        }))
+      );
+    } else {
+      setTeamOptions([]);
+    }
+  }, [selectedConference, teams]);
 
   const selectedTeam = teams.find((t) => t.id === selectedTeamId);
 
@@ -65,7 +86,7 @@ export default function OnboardingPage() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#09090B]">
-        <div className="text-[#666] text-sm">Loading teams...</div>
+        <div className="text-[#555] text-sm">Loading teams...</div>
       </div>
     );
   }
@@ -87,77 +108,66 @@ export default function OnboardingPage() {
 
       {/* Content */}
       <div className="flex-1 flex items-center justify-center">
-        <div className="w-full max-w-[400px] px-6">
-          <div className="text-center mb-10">
+        <div className="w-full max-w-[420px] px-6">
+          <div className="text-center mb-12">
             <h1 className="text-[clamp(1.3rem,2.5vw,1.8rem)] font-light text-white tracking-tight">
               Select your program
             </h1>
             <p className="text-[13px] text-[#666] mt-2">
-              Choose the team you broadcast for.
+              Choose the team you broadcast for. This personalizes your entire PressBox experience.
             </p>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div>
-              <label className="text-[11px] text-[#555] uppercase tracking-wider block mb-1.5">
+              <label className="text-[10px] text-[#444] uppercase tracking-wider font-mono block mb-2">
                 Conference
               </label>
-              <select
+              <Dropdown
+                options={conferenceOptions}
                 value={selectedConference}
-                onChange={(e) => {
-                  setSelectedConference(e.target.value);
+                onChange={(v) => {
+                  setSelectedConference(v);
                   setSelectedTeamId("");
                 }}
-                className="w-full rounded-md bg-[#111] border border-white/[0.06] px-3.5 py-2.5 text-[13px] text-[#eee] focus:outline-none focus:border-accent/40 transition-colors duration-200"
-              >
-                <option value="">Select a conference</option>
-                {conferences.map((conf) => (
-                  <option key={conf} value={conf}>{conf}</option>
-                ))}
-              </select>
+                placeholder="Select a conference"
+                searchable
+              />
             </div>
 
             <div>
-              <label className="text-[11px] text-[#555] uppercase tracking-wider block mb-1.5">
+              <label className="text-[10px] text-[#444] uppercase tracking-wider font-mono block mb-2">
                 Team
               </label>
-              <select
+              <Dropdown
+                options={teamOptions}
                 value={selectedTeamId}
-                onChange={(e) => setSelectedTeamId(e.target.value)}
+                onChange={setSelectedTeamId}
+                placeholder={selectedConference ? "Select a team" : "Select a conference first"}
                 disabled={!selectedConference}
-                className="w-full rounded-md bg-[#111] border border-white/[0.06] px-3.5 py-2.5 text-[13px] text-[#eee] focus:outline-none focus:border-accent/40 transition-colors duration-200 disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <option value="">
-                  {selectedConference ? "Select a team" : "Select a conference first"}
-                </option>
-                {filteredTeams.map((team) => (
-                  <option key={team.id} value={team.id}>
-                    {team.name} {team.mascot}
-                  </option>
-                ))}
-              </select>
+                searchable
+              />
             </div>
           </div>
 
           {/* Team confirmation */}
           {selectedTeam && (
-            <div className="mt-6 bg-[#111] border border-white/[0.05] rounded-lg overflow-hidden">
+            <div className="mt-8 bg-[#111] border border-white/[0.05] rounded-lg overflow-hidden">
               <div
                 className="h-[3px]"
                 style={{
                   background: `linear-gradient(to right, ${selectedTeam.primary_color}, ${selectedTeam.secondary_color})`,
                 }}
               />
-              <div className="p-5">
-                <h3 className="text-white font-normal text-base">
+              <div className="p-6">
+                <h3 className="text-white font-light text-lg tracking-tight">
                   {selectedTeam.name} {selectedTeam.mascot}
                 </h3>
-                <div className="text-[12px] text-[#666] mt-1.5 space-x-2">
-                  <span>{selectedTeam.conference}</span>
-                  <span>&middot;</span>
-                  <span>{selectedTeam.head_coach}</span>
-                  <span>&middot;</span>
-                  <span>{selectedTeam.stadium}</span>
+                <div className="text-[12px] text-[#666] mt-2 leading-relaxed">
+                  {selectedTeam.conference} &middot; {selectedTeam.head_coach} &middot; {selectedTeam.stadium}
+                </div>
+                <div className="text-[12px] text-[#555] mt-1">
+                  {selectedTeam.city}, {selectedTeam.state}
                 </div>
               </div>
             </div>
@@ -166,9 +176,9 @@ export default function OnboardingPage() {
           <button
             onClick={handleContinue}
             disabled={!selectedTeamId || saving}
-            className="w-full mt-6 py-2.5 rounded-md text-[13px] font-medium bg-accent text-black hover:bg-accent-hover transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+            className="w-full mt-8 py-3 rounded-full text-[13px] font-medium bg-accent text-black hover:bg-accent-hover hover:scale-[1.01] transition-all duration-200 disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:scale-100 cursor-pointer"
           >
-            {saving ? "Setting up..." : "Continue to PressBox"}
+            {saving ? "Setting up your team..." : "Continue to PressBox"}
           </button>
         </div>
       </div>

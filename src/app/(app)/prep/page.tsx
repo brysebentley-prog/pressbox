@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useTeam } from "@/lib/team-context";
+import { Dropdown, type DropdownOption } from "@/components/ui/dropdown";
 import type { Team, Game, PrepReport } from "@/types/database";
 
 type ReportSection = {
@@ -261,78 +262,74 @@ export default function PrepReportsPage() {
       {sections.length === 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Generate new */}
-          <div className="md:col-span-2 bg-surface border border-border rounded-lg p-5 space-y-4">
-            <h2 className="text-white font-semibold text-sm">
+          <div className="md:col-span-2 bg-[#111] border border-white/[0.05] rounded-lg p-6 space-y-5">
+            <h2 className="text-white font-light text-base">
               Generate New Report
             </h2>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-[#666] block mb-1.5">
+                <label className="text-[10px] text-[#444] uppercase tracking-wider font-mono block mb-2">
                   Your Team
                 </label>
-                <select
+                <Dropdown
+                  options={teams.map((t) => ({
+                    value: t.id,
+                    label: `${t.name} ${t.mascot}`,
+                    color: t.primary_color,
+                  }))}
                   value={homeTeamId}
-                  onChange={(e) => setHomeTeamId(e.target.value)}
-                  className="w-full rounded-md bg-elevated border border-border px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-accent/50"
-                >
-                  <option value="">Select team</option>
-                  {teams.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} {t.mascot}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setHomeTeamId}
+                  placeholder="Select team"
+                  searchable
+                />
               </div>
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-[#666] block mb-1.5">
+                <label className="text-[10px] text-[#444] uppercase tracking-wider font-mono block mb-2">
                   Opponent
                 </label>
-                <select
-                  value={opponentId}
-                  onChange={(e) => setOpponentId(e.target.value)}
-                  className="w-full rounded-md bg-elevated border border-border px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-accent/50"
-                >
-                  <option value="">Select opponent</option>
-                  {teams
+                <Dropdown
+                  options={teams
                     .filter((t) => t.id !== homeTeamId)
-                    .map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} {t.mascot}
-                      </option>
-                    ))}
-                </select>
+                    .map((t) => ({
+                      value: t.id,
+                      label: `${t.name} ${t.mascot}`,
+                      color: t.primary_color,
+                    }))}
+                  value={opponentId}
+                  onChange={setOpponentId}
+                  placeholder="Select opponent"
+                  searchable
+                />
               </div>
             </div>
 
             {games.length > 0 && (
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-[#666] block mb-1.5">
+                <label className="text-[10px] text-[#444] uppercase tracking-wider font-mono block mb-2">
                   Link to Game (optional)
                 </label>
-                <select
-                  value={selectedGameId}
-                  onChange={(e) => setSelectedGameId(e.target.value)}
-                  className="w-full rounded-md bg-elevated border border-border px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-accent/50"
-                >
-                  <option value="">No specific game</option>
-                  {games.map((g) => {
+                <Dropdown
+                  options={games.map((g) => {
                     const h = teams.find((t) => t.id === g.home_team_id);
                     const a = teams.find((t) => t.id === g.away_team_id);
-                    return (
-                      <option key={g.id} value={g.id}>
-                        {a?.abbreviation} @ {h?.abbreviation} — {g.date}
-                      </option>
-                    );
+                    return {
+                      value: g.id,
+                      label: `${a?.abbreviation || "?"} @ ${h?.abbreviation || "?"}`,
+                      detail: g.date,
+                    };
                   })}
-                </select>
+                  value={selectedGameId}
+                  onChange={setSelectedGameId}
+                  placeholder="No specific game"
+                />
               </div>
             )}
 
             <button
               onClick={handleGenerate}
               disabled={!homeTeamId || !opponentId || generating}
-              className="w-full py-2.5 rounded-md text-sm font-semibold bg-accent text-black hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="w-full py-2.5 rounded-full text-[13px] font-medium bg-accent text-black hover:bg-accent-hover transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
               {generating
                 ? "Generating Report..."

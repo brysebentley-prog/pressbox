@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useTeam } from "@/lib/team-context";
+import { Dropdown } from "@/components/ui/dropdown";
 import type { AnnouncerNote, Player, Team, Game } from "@/types/database";
 
 type NoteFilter = "all" | "pinned" | "players" | "games";
@@ -160,59 +161,54 @@ export default function NotesPage() {
       </div>
 
       {/* Create new note */}
-      <div className="bg-surface border border-border rounded-lg p-4 space-y-3">
+      <div className="bg-[#111] border border-white/[0.05] rounded-lg p-5 space-y-4">
         <textarea
           value={newNoteContent}
           onChange={(e) => setNewNoteContent(e.target.value)}
           placeholder="Add a note — pregame intel, coach conversations, things to mention on air..."
-          className="w-full min-h-[80px] bg-transparent text-sm text-[#CCC] placeholder:text-[#555] resize-none outline-none leading-relaxed"
+          className="w-full min-h-[80px] bg-transparent text-[13px] text-[#ccc] placeholder:text-[#444] resize-none outline-none leading-relaxed"
         />
         <div className="flex items-end gap-3">
           <div className="flex-1 grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-[#666] block mb-1">
-                Tag Player (optional)
+              <label className="text-[10px] text-[#444] uppercase tracking-wider font-mono block mb-1.5">
+                Tag Player
               </label>
-              <select
+              <Dropdown
+                options={allPlayers.map((p) => ({
+                  value: p.id,
+                  label: `#${p.jersey_number} ${p.last_name}`,
+                }))}
                 value={newNotePlayerId}
-                onChange={(e) => setNewNotePlayerId(e.target.value)}
-                className="w-full rounded-md bg-elevated border border-border px-2 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-accent/50"
-              >
-                <option value="">No player</option>
-                {allPlayers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    #{p.jersey_number} {p.last_name}
-                  </option>
-                ))}
-              </select>
+                onChange={setNewNotePlayerId}
+                placeholder="No player"
+                searchable
+              />
             </div>
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-[#666] block mb-1">
-                Tag Game (optional)
+              <label className="text-[10px] text-[#444] uppercase tracking-wider font-mono block mb-1.5">
+                Tag Game
               </label>
-              <select
-                value={newNoteGameId}
-                onChange={(e) => setNewNoteGameId(e.target.value)}
-                className="w-full rounded-md bg-elevated border border-border px-2 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-accent/50"
-              >
-                <option value="">No game</option>
-                {allGames.map((g) => {
+              <Dropdown
+                options={allGames.map((g) => {
                   const h = teams[g.home_team_id];
                   const a = teams[g.away_team_id];
-                  return (
-                    <option key={g.id} value={g.id}>
-                      {a?.abbreviation || "?"} @ {h?.abbreviation || "?"} —{" "}
-                      {g.date}
-                    </option>
-                  );
+                  return {
+                    value: g.id,
+                    label: `${a?.abbreviation || "?"} @ ${h?.abbreviation || "?"}`,
+                    detail: g.date,
+                  };
                 })}
-              </select>
+                value={newNoteGameId}
+                onChange={setNewNoteGameId}
+                placeholder="No game"
+              />
             </div>
           </div>
           <button
             onClick={handleCreateNote}
             disabled={!newNoteContent.trim()}
-            className="px-4 py-1.5 bg-accent text-black text-xs font-semibold rounded-md hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="px-4 py-2 bg-accent text-black text-[12px] font-medium rounded-md hover:bg-accent-hover transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
           >
             Add Note
           </button>
