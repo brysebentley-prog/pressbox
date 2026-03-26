@@ -1,17 +1,19 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-bg: #0A0A0B;
-  --color-surface: #121215;
-  --color-elevated: #1A1A1F;
-  --color-border: #2A2A2F;
-  --color-text: #E8E8E8;
-  --color-text-muted: #888888;
+  --color-bg: #09090B;
+  --color-surface: #111111;
+  --color-elevated: #141414;
+  --color-border: rgba(255, 255, 255, 0.05);
+  --color-border-hover: rgba(255, 255, 255, 0.1);
+  --color-text: #F5F5F5;
+  --color-text-secondary: #AAAAAA;
+  --color-text-muted: #666666;
   --color-accent: #D4A843;
   --color-accent-hover: #E0B850;
   --color-gold: #D4A843;
   --color-teal: #4ECDC4;
-  --color-red: #FF6B6B;
+  --color-red: #EF4444;
   --color-purple: #A78BFA;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
@@ -20,21 +22,67 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-bg);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-border);
+  background: rgba(255, 255, 255, 0.08);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-text-muted);
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Fade-in for scroll-triggered sections */
+.fade-in-section {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.fade-in-section.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Game Mode Animations */
+.game-mode-pulse {
+  animation: gm-pulse 2s ease-in-out infinite;
+}
+
+@keyframes gm-pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.7; }
+}
+
+.game-mode-base-glow {
+  filter: drop-shadow(0 0 6px #D4A843);
+}
+
+.game-mode-fill-time-btn {
+  animation: gm-fill-glow 3s ease-in-out infinite;
+}
+
+@keyframes gm-fill-glow {
+  0%, 100% { box-shadow: 0 0 4px rgba(212, 168, 67, 0.15); }
+  50% { box-shadow: 0 0 10px rgba(212, 168, 67, 0.3); }
+}
+
+.game-mode-fill-glow {
+  animation: gm-fill-flash 0.3s ease-out;
+}
+
+@keyframes gm-fill-flash {
+  0% { background-color: rgba(212, 168, 67, 0.12); }
+  100% { background-color: rgba(212, 168, 67, 0.03); }
 }

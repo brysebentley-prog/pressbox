@@ -141,6 +141,7 @@ export interface AnnouncerProfile {
   display_name: string;
   format_preference: FormatPreference;
   favorite_teams: string[];
+  home_team_id: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -49,10 +49,18 @@ export function RosterCardGrid({ players, stats, onSelectPlayer, searchQuery }: 
             className="rounded-lg border border-border bg-surface p-4 cursor-pointer hover:bg-elevated transition-colors"
             onClick={() => onSelectPlayer(player)}
           >
-            {/* Headshot placeholder */}
-            <div className="w-12 h-12 rounded-full bg-elevated flex items-center justify-center text-lg font-bold text-text-muted mb-3">
-              {player.jersey_number || "?"}
-            </div>
+            {/* Headshot */}
+            {player.headshot_url ? (
+              <img
+                src={player.headshot_url}
+                alt={`${player.first_name} ${player.last_name}`}
+                className="w-12 h-12 rounded-full object-cover mb-3"
+              />
+            ) : (
+              <div className="w-12 h-12 rounded-full bg-elevated flex items-center justify-center text-lg font-bold text-text-muted mb-3">
+                {player.jersey_number || "?"}
+              </div>
+            )}
             <div className="font-medium text-sm">
               {player.first_name} {player.last_name}
             </div>
