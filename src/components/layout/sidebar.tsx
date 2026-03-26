@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type { Team } from "@/types/database";
+import { useTeam } from "@/lib/team-context";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: DashboardIcon },
@@ -18,32 +17,7 @@ const navItems = [
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [team, setTeam] = useState<Team | null>(null);
-
-  useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (!user) return;
-      setUserEmail(user.email ?? null);
-
-      const { data: profile } = await supabase
-        .from("announcer_profiles")
-        .select("favorite_teams")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      const favTeams = (profile as { favorite_teams?: string[] } | null)?.favorite_teams;
-      if (favTeams?.[0]) {
-        const { data: teamData } = await supabase
-          .from("teams")
-          .select("*")
-          .eq("id", favTeams[0])
-          .single();
-        if (teamData) setTeam(teamData as Team);
-      }
-    });
-  }, []);
+  const { team, userEmail } = useTeam();
 
   async function handleLogout() {
     const supabase = createClient();

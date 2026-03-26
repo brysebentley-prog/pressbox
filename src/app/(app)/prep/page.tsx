@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useTeam } from "@/lib/team-context";
 import type { Team, Game, PrepReport } from "@/types/database";
 
 type ReportSection = {
@@ -23,6 +24,7 @@ const DEFAULT_SECTIONS: Omit<ReportSection, "generating">[] = [
 ];
 
 export default function PrepReportsPage() {
+  const { teamId: contextTeamId, loading: teamLoading } = useTeam();
   const [teams, setTeams] = useState<Team[]>([]);
   const [games, setGames] = useState<Game[]>([]);
   const [reports, setReports] = useState<PrepReport[]>([]);
@@ -38,24 +40,13 @@ export default function PrepReportsPage() {
   const supabase = createClient();
 
   useEffect(() => {
+    if (contextTeamId) setHomeTeamId(contextTeamId);
+  }, [contextTeamId]);
+
+  useEffect(() => {
+    if (teamLoading) return;
+
     async function load() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      // Get home team
-      if (user) {
-        const { data: profile } = await supabase
-          .from("announcer_profiles")
-          .select("favorite_teams")
-          .eq("user_id", user.id)
-          .maybeSingle();
-
-        const favTeams = (profile as { favorite_teams?: string[] } | null)
-          ?.favorite_teams;
-        if (favTeams?.[0]) setHomeTeamId(favTeams[0]);
-      }
-
       // Load teams
       const { data: teamData } = await supabase
         .from("teams")

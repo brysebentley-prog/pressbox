@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { useTeam } from "@/lib/team-context";
 
 interface SettingsState {
   tone: string;
@@ -149,6 +151,9 @@ export default function SettingsPage() {
         <span className="text-[13px] text-[#888]">{userEmail}</span>
       </div>
 
+      {/* Team */}
+      <TeamSection />
+
       {/* AI Preferences */}
       <OptionRow
         label="Broadcast Tone"
@@ -211,6 +216,33 @@ export default function SettingsPage() {
         </button>
         {saved && <span className="text-[12px] text-teal">Saved</span>}
       </div>
+    </div>
+  );
+}
+
+function TeamSection() {
+  const { team } = useTeam();
+
+  return (
+    <div className="py-5 border-b border-white/[0.03]">
+      <span className="text-[10px] text-[#444] uppercase tracking-wider font-mono block mb-2">
+        Team
+      </span>
+      {team ? (
+        <div className="flex items-center justify-between">
+          <span className="text-[13px] text-[#888]">
+            {team.name} {team.mascot}
+          </span>
+          <Link
+            href="/onboarding?change=true"
+            className="text-[11px] text-accent hover:text-accent-hover transition-colors duration-200"
+          >
+            Change team
+          </Link>
+        </div>
+      ) : (
+        <span className="text-[13px] text-[#555]">No team selected</span>
+      )}
     </div>
   );
 }

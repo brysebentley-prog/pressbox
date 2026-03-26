@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useTeam } from "@/lib/team-context";
 import type { AnnouncerNote, Player, Team, Game } from "@/types/database";
 
 type NoteFilter = "all" | "pinned" | "players" | "games";
 
 export default function NotesPage() {
+  const { teamId: homeTeamId, userId, announcerProfileId, loading: teamLoading } = useTeam();
   const [notes, setNotes] = useState<AnnouncerNote[]>([]);
   const [players, setPlayers] = useState<Record<string, Player>>({});
   const [teams, setTeams] = useState<Record<string, Team>>({});
@@ -18,31 +20,14 @@ export default function NotesPage() {
   const [loading, setLoading] = useState(true);
   const [allPlayers, setAllPlayers] = useState<Player[]>([]);
   const [allGames, setAllGames] = useState<Game[]>([]);
-  const [userId, setUserId] = useState<string | null>(null);
 
   const supabase = createClient();
 
   useEffect(() => {
+    if (teamLoading) return;
+
     async function load() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        setLoading(false);
-        return;
-      }
-      setUserId(user.id);
-
-      // Get announcer profile
-      const { data: profile } = await supabase
-        .from("announcer_profiles")
-        .select("id, favorite_teams")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      const announcerId = (profile as { id?: string } | null)?.id;
-      const favTeams = (profile as { favorite_teams?: string[] } | null)?.favorite_teams;
-      const homeTeamId = favTeams?.[0];
+      const announcerId = announcerProfileId;
 
       // Load notes
       if (announcerId) {
@@ -114,17 +99,9 @@ export default function NotesPage() {
   });
 
   async function handleCreateNote() {
-    if (!newNoteContent.trim() || !userId) return;
+    if (!newNoteContent.trim() || !userId || !announcerProfileId) return;
 
-    // Get announcer profile id
-    const { data: profile } = await supabase
-      .from("announcer_profiles")
-      .select("id")
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    const announcerId = (profile as { id?: string } | null)?.id;
-    if (!announcerId) return;
+    const announcerId = announcerProfileId;
 
     const { data: newNote } = await supabase
       .from("announcer_notes")

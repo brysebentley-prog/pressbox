@@ -75,7 +75,8 @@ export async function proxy(request: NextRequest) {
     const hasTeam = Array.isArray(favoriteTeams) && favoriteTeams.length > 0;
 
     // If on /onboarding and already has a team, redirect to /dashboard
-    if (pathname === "/onboarding" && hasTeam) {
+    // UNLESS they have ?change=true (user explicitly wants to switch teams)
+    if (pathname === "/onboarding" && hasTeam && !request.nextUrl.searchParams.has("change")) {
       const url = request.nextUrl.clone();
       url.pathname = "/dashboard";
       return NextResponse.redirect(url);
